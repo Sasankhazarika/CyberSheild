@@ -74,6 +74,15 @@ app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 // Static uploads folder for serving evidence preview
 // Removed public static serving of uploads for security
 
+// Root welcome endpoint
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'CyberShield API is running',
+    status: 'online',
+  });
+});
+
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/complaints', complaintRoutes);
