@@ -1,0 +1,16 @@
+{
+  "name": "cybershield-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CyberShield – Cybercrime Complaint & FIR Assistance Portal",
+  "scripts": {
+    "start": "npm run start:backend",
+    "start:backend": "npm start --prefix backend",
+    "start:frontend": "npm run dev --prefix frontend",
+    "dev": "npm run start:backend & npm run start:frontend",
+    "test": "npm test --prefix backend"
+  },
+  "dependencies": {
+    "express-validator": "^7.3.2"
+  }
+}
