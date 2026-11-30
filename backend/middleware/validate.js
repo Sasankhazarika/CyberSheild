@@ -4,7 +4,10 @@
 const { body, validationResult } = require('express-validator');
 
 // Helper to run validations and return errors
-const validate = (validations) => async (req, res, next) => {
+const validate = (validations = []) => async (req, res, next) => {
+  if (!Array.isArray(validations) || validations.length === 0) {
+    return next();
+  }
   await Promise.all(validations.map((validation) => validation.run(req)));
   const errors = validationResult(req);
   if (errors.isEmpty()) {
@@ -38,9 +41,17 @@ const scamAnalysisValidation = [
   body('content').trim().notEmpty().withMessage('Content is required'),
 ];
 
+// Validation for complaint submissions
+const complaintCreateValidation = [
+  body('incidentCategory').trim().notEmpty().withMessage('Incident category is required'),
+  body('incidentDate').trim().notEmpty().withMessage('Incident date is required'),
+  body('description').trim().notEmpty().withMessage('Incident description is required'),
+];
+
 module.exports = {
   validate,
   registerValidation,
   loginValidation,
   scamAnalysisValidation,
+  complaintCreateValidation,
 };
