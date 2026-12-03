@@ -69,6 +69,13 @@ export const AuthProvider = ({ children }) => {
     setUser((prev) => ({ ...prev, ...updatedData }));
   };
 
+  const updateSessionToken = (newToken) => {
+    if (newToken) {
+      localStorage.setItem('cybershield_token', newToken);
+      setToken(newToken);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -79,6 +86,7 @@ export const AuthProvider = ({ children }) => {
         register,
         logout,
         updateUser,
+        updateSessionToken,
         isAuthenticated: !!user,
         isAdmin: user?.role === 'admin',
       }}

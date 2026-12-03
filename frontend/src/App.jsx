@@ -10,6 +10,8 @@ import { AdminRoute } from './components/AdminRoute';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
+import { ForgotPassword } from './pages/ForgotPassword';
+import { ResetPassword } from './pages/ResetPassword';
 import { Dashboard } from './pages/Dashboard';
 import { ReportComplaint } from './pages/ReportComplaint';
 import { TrackComplaint } from './pages/TrackComplaint';
@@ -31,6 +33,8 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:token" element={<ResetPassword />} />
               <Route path="/track" element={<TrackComplaint />} />
               <Route path="/ai-assistant" element={<AIAssistant />} />
               <Route path="/draft-generator" element={<DraftGenerator />} />

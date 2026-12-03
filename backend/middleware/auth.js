@@ -30,6 +30,14 @@ const protect = async (req, res, next) => {
         });
       }
 
+      // Reject tokens issued before password change / reset
+      if ((decoded.tv ?? 0) !== (req.user.tokenVersion ?? 0)) {
+        return res.status(401).json({
+          success: false,
+          message: 'Session expired due to security update – please login again',
+        });
+      }
+
       // Attach token for possible revocation later
       req.token = token;
       return next();

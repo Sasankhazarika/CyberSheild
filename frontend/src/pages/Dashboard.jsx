@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { AccountSecurityPanel } from '../components/AccountSecurityPanel';
 
 export const Dashboard = () => {
   const { user, updateUser } = useAuth();
@@ -362,6 +363,9 @@ export const Dashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Account Security Dashboard */}
+      <AccountSecurityPanel />
 
       {/* Selected Complaint Detail Modal */}
       {selectedComplaint && (
