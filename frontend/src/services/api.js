@@ -1,6 +1,9 @@
 import axios from 'axios';
 
-const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+const rawApiUrl = (import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 const baseURL =
   rawApiUrl && !rawApiUrl.startsWith('http://') && !rawApiUrl.startsWith('https://')
     ? `https://${rawApiUrl}`

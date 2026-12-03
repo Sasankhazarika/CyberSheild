@@ -33,8 +33,12 @@ app.use(
   })
 );
 
-// CORS configuration (supports comma-separated CORS_ORIGIN and *.onrender.com)
-const rawOrigins = process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174';
+// CORS configuration (supports comma-separated CORS_ORIGIN, production frontend, and *.onrender.com)
+const defaultOrigins =
+  'http://localhost:5173,http://localhost:5174,https://cybershield-frontend-c88m.onrender.com';
+const rawOrigins = process.env.CORS_ORIGIN
+  ? `${process.env.CORS_ORIGIN},${defaultOrigins}`
+  : defaultOrigins;
 const allowedOrigins = rawOrigins
   .split(',')
   .map((o) => o.trim().replace(/\/$/, ''))

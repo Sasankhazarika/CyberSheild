@@ -18,7 +18,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: CORS_ORIGIN
-        sync: false
+        value: https://cybershield-frontend-c88m.onrender.com
 
   # Frontend SPA (React + Vite Static Site)
   - type: web
@@ -33,7 +33,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: cybershield-backend
-          property: host
+        value: https://cybershield-backend-s94u.onrender.com
