@@ -84,6 +84,12 @@ const userSchema = new mongoose.Schema({
       createdAt: { type: Date, default: Date.now },
     },
   ],
+  bookmarkedArticles: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Awareness',
+    },
+  ],
   createdAt: {
     type: Date,
     default: Date.now,

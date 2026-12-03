@@ -9,6 +9,7 @@ dotenv.config();
 
 
 const { seedDatabase } = require('./services/seedService');
+const { seedAwarenessAndQuiz } = require('./scripts/seedAwareness');
 const connectDB = require('./config/db');
 
 // Route imports
@@ -127,6 +128,11 @@ const PORT = process.env.PORT || 5001;
 (async () => {
   // Connect to MongoDB Atlas first
   await connectDB();
+
+  // Idempotently ensure awareness knowledge base & quiz bank are populated (preserves admin-edited articles)
+  seedAwarenessAndQuiz({ log: true }).catch((err) => {
+    console.error('Awareness seed warning:', err.message);
+  });
 
   // Then start the Express server
   app.listen(PORT, () => {

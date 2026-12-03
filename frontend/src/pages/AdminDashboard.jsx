@@ -38,14 +38,30 @@ export const AdminDashboard = () => {
   const [updateRemarks, setUpdateRemarks] = useState('');
   const [modalSuccess, setModalSuccess] = useState('');
 
-  // New awareness article form state
+  // Awareness & quiz management state
   const [showAddArticle, setShowAddArticle] = useState(false);
+  const [editingArticleId, setEditingArticleId] = useState(null);
+  const [awarenessCategoryFilter, setAwarenessCategoryFilter] = useState('All');
+  const [quizQuestions, setQuizQuestions] = useState([]);
+  const [showAddQuiz, setShowAddQuiz] = useState(false);
+  const [quizForm, setQuizForm] = useState({
+    question: '',
+    optionsText: '',
+    correctIndex: 0,
+    explanation: '',
+    category: 'General',
+  });
   const [articleForm, setArticleForm] = useState({
     title: '',
     category: 'Financial Security',
+    riskLevel: 'High',
+    readTime: '4 min read',
     description: '',
     content: '',
+    scenario: '',
     tips: '',
+    featured: false,
+    published: true,
   });
 
   const fetchData = async () => {
@@ -69,10 +85,16 @@ export const AdminDashboard = () => {
         setUsers(usersRes.data.users);
       }
 
-      // Fetch awareness articles
-      const awRes = await api.get('/api/awareness');
+      // Fetch all awareness articles (including unpublished + engagement stats)
+      const awRes = await api.get('/api/awareness/admin/all');
       if (awRes.data.success) {
         setAwarenessArticles(awRes.data.articles);
+      }
+
+      // Fetch quiz bank
+      const qzRes = await api.get('/api/awareness/admin/quiz');
+      if (qzRes.data.success) {
+        setQuizQuestions(qzRes.data.questions);
       }
 
       // Fetch contact messages
@@ -112,7 +134,40 @@ export const AdminDashboard = () => {
     }
   };
 
-  const handleCreateArticle = async (e) => {
+  const resetArticleForm = () => {
+    setEditingArticleId(null);
+    setArticleForm({
+      title: '',
+      category: 'Financial Security',
+      riskLevel: 'High',
+      readTime: '4 min read',
+      description: '',
+      content: '',
+      scenario: '',
+      tips: '',
+      featured: false,
+      published: true,
+    });
+  };
+
+  const openEditArticle = (article) => {
+    setEditingArticleId(article._id);
+    setArticleForm({
+      title: article.title || '',
+      category: article.category || 'Financial Security',
+      riskLevel: article.riskLevel || 'High',
+      readTime: article.readTime || '4 min read',
+      description: article.description || '',
+      content: article.content || '',
+      scenario: article.scenario || '',
+      tips: (article.tips || []).join('\n'),
+      featured: Boolean(article.featured),
+      published: article.published !== false,
+    });
+    setShowAddArticle(true);
+  };
+
+  const handleSaveArticle = async (e) => {
     e.preventDefault();
     try {
       const tipsArray = articleForm.tips
@@ -120,24 +175,73 @@ export const AdminDashboard = () => {
         .map((t) => t.trim())
         .filter(Boolean);
 
-      const res = await api.post('/api/awareness', {
+      const payload = {
         ...articleForm,
         tips: tipsArray,
-      });
+      };
+
+      const res = editingArticleId
+        ? await api.put(`/api/awareness/${editingArticleId}`, payload)
+        : await api.post('/api/awareness', payload);
 
       if (res.data.success) {
         setShowAddArticle(false);
-        setArticleForm({
-          title: '',
-          category: 'Financial Security',
-          description: '',
-          content: '',
-          tips: '',
+        resetArticleForm();
+        fetchData();
+      }
+    } catch (err) {
+      console.error('Failed to save article:', err);
+    }
+  };
+
+  const handleTogglePublish = async (article) => {
+    try {
+      await api.patch(`/api/awareness/${article._id}/publish`, {
+        published: article.published === false,
+      });
+      fetchData();
+    } catch (err) {
+      console.error('Failed to toggle publish status:', err);
+    }
+  };
+
+  const handleCreateQuizQuestion = async (e) => {
+    e.preventDefault();
+    try {
+      const options = quizForm.optionsText
+        .split('\n')
+        .map((o) => o.trim())
+        .filter(Boolean);
+      const res = await api.post('/api/awareness/admin/quiz', {
+        question: quizForm.question,
+        options,
+        correctIndex: Number(quizForm.correctIndex),
+        explanation: quizForm.explanation,
+        category: quizForm.category,
+      });
+      if (res.data.success) {
+        setShowAddQuiz(false);
+        setQuizForm({
+          question: '',
+          optionsText: '',
+          correctIndex: 0,
+          explanation: '',
+          category: 'General',
         });
         fetchData();
       }
     } catch (err) {
-      console.error('Failed to create article:', err);
+      console.error('Failed to create quiz question:', err);
+    }
+  };
+
+  const handleDeleteQuizQuestion = async (id) => {
+    if (!window.confirm('Delete this quiz question?')) return;
+    try {
+      await api.delete(`/api/awareness/admin/quiz/${id}`);
+      fetchData();
+    } catch (err) {
+      console.error('Failed to delete quiz question:', err);
     }
   };
 
@@ -458,51 +562,155 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Tab 3: Awareness Management */}
+      {/* Tab 3: Awareness & Quiz Management */}
       {activeTab === 'awareness' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white">Cybercrime Awareness Guides</h3>
-            <button
-              onClick={() => setShowAddArticle(true)}
-              className="py-2 px-3.5 rounded-xl bg-electric-500 hover:bg-electric-400 text-navy-900 font-bold text-xs shadow-glow-cyan flex items-center gap-1.5 transition-all"
-            >
-              <Plus className="w-4 h-4" /> Add New Guide
-            </button>
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-white">Cybercrime Awareness Guides</h3>
+              <p className="text-xs text-slate-400">
+                Create, edit, publish/unpublish guides and track views & bookmarks.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={awarenessCategoryFilter}
+                onChange={(e) => setAwarenessCategoryFilter(e.target.value)}
+                className="px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-electric-500"
+              >
+                <option value="All">All Categories</option>
+                <option value="Financial Security">Financial Security</option>
+                <option value="Phishing & Scams">Phishing & Scams</option>
+                <option value="Social Media Safety">Social Media Safety</option>
+                <option value="Device & Password">Device & Password</option>
+                <option value="Identity Protection">Identity Protection</option>
+                <option value="Legal & Rights">Legal & Rights</option>
+              </select>
+              <button
+                onClick={() => {
+                  resetArticleForm();
+                  setShowAddArticle(true);
+                }}
+                className="py-2 px-3.5 rounded-xl bg-electric-500 hover:bg-electric-400 text-navy-900 font-bold text-xs shadow-glow-cyan flex items-center gap-1.5 transition-all"
+              >
+                <Plus className="w-4 h-4" /> Add New Guide
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {awarenessArticles.map((article) => (
-              <div
-                key={article._id}
-                className="glass-panel rounded-2xl p-5 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold text-electric-400 uppercase tracking-wider">
-                      {article.category}
-                    </span>
-                    <button
-                      onClick={() => handleDeleteArticle(article._id)}
-                      className="p-1 text-slate-400 hover:text-red-400 transition-colors"
-                      title="Delete Article"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+            {awarenessArticles
+              .filter(
+                (a) =>
+                  awarenessCategoryFilter === 'All' || a.category === awarenessCategoryFilter
+              )
+              .map((article) => (
+                <div
+                  key={article._id}
+                  className="glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-3"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-electric-400 uppercase tracking-wider">
+                          {article.category}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            article.published !== false
+                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-slate-700 text-slate-300'
+                          }`}
+                        >
+                          {article.published !== false ? 'Published' : 'Unpublished'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleTogglePublish(article)}
+                          className="px-2 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 text-[10px] font-semibold text-slate-200 border border-navy-700"
+                        >
+                          {article.published !== false ? 'Unpublish' : 'Publish'}
+                        </button>
+                        <button
+                          onClick={() => openEditArticle(article)}
+                          className="p-1 text-slate-400 hover:text-electric-400 transition-colors"
+                          title="Edit Article"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteArticle(article._id)}
+                          className="p-1 text-slate-400 hover:text-red-400 transition-colors"
+                          title="Delete Article"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <h4 className="text-sm font-bold text-white mb-1">{article.title}</h4>
+                    <p className="text-xs text-slate-400 line-clamp-2">{article.description}</p>
                   </div>
-                  <h4 className="text-sm font-bold text-white mb-1">{article.title}</h4>
-                  <p className="text-xs text-slate-400 line-clamp-2">{article.description}</p>
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-navy-700/60">
+                    <span>Risk: {article.riskLevel || 'High'}</span>
+                    <span>
+                      Views: <strong className="text-slate-200">{article.views || 0}</strong> •
+                      Bookmarks: <strong className="text-slate-200">{article.bookmarksCount || 0}</strong>
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
 
-          {/* Add Article Modal */}
+          {/* Quiz Question Bank Management */}
+          <div className="glass-panel rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  Quiz Question Bank ({quizQuestions.length})
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Manage interactive cybersecurity quiz questions.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAddQuiz(true)}
+                className="py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-electric-400 border border-electric-500/40 font-bold text-xs flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Add Quiz Question
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              {quizQuestions.map((q) => (
+                <div
+                  key={q._id}
+                  className="p-3 rounded-xl bg-navy-900/70 border border-navy-700/70 flex items-start justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <span className="text-[10px] font-bold text-electric-400">{q.category}</span>
+                    <p className="text-slate-200 font-medium mt-0.5">{q.question}</p>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteQuizQuestion(q._id)}
+                    className="p-1 text-slate-400 hover:text-red-400 shrink-0"
+                    title="Delete Question"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Add / Edit Article Modal */}
           {showAddArticle && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-900/80 backdrop-blur-sm">
-              <div className="bg-navy-800 border border-navy-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-                <h3 className="text-lg font-bold text-white">Publish New Awareness Guide</h3>
-                <form onSubmit={handleCreateArticle} className="space-y-3 text-xs">
+              <div className="bg-navy-800 border border-navy-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <h3 className="text-lg font-bold text-white">
+                  {editingArticleId ? 'Edit Awareness Guide' : 'Publish New Awareness Guide'}
+                </h3>
+                <form onSubmit={handleSaveArticle} className="space-y-3 text-xs">
                   <div>
                     <label className="block text-slate-300 font-semibold mb-1">Title *</label>
                     <input
@@ -514,20 +722,39 @@ export const AdminDashboard = () => {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Category *</label>
-                    <select
-                      value={articleForm.category}
-                      onChange={(e) => setArticleForm({ ...articleForm, category: e.target.value })}
-                      className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100 focus:outline-none focus:border-electric-500"
-                    >
-                      <option value="Financial Security">Financial Security</option>
-                      <option value="Phishing & Scams">Phishing & Scams</option>
-                      <option value="Social Media Safety">Social Media Safety</option>
-                      <option value="Device & Password">Device & Password</option>
-                      <option value="Identity Protection">Identity Protection</option>
-                      <option value="Legal & Rights">Legal & Rights</option>
-                    </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Category *</label>
+                      <select
+                        value={articleForm.category}
+                        onChange={(e) =>
+                          setArticleForm({ ...articleForm, category: e.target.value })
+                        }
+                        className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100 focus:outline-none focus:border-electric-500"
+                      >
+                        <option value="Financial Security">Financial Security</option>
+                        <option value="Phishing & Scams">Phishing & Scams</option>
+                        <option value="Social Media Safety">Social Media Safety</option>
+                        <option value="Device & Password">Device & Password</option>
+                        <option value="Identity Protection">Identity Protection</option>
+                        <option value="Legal & Rights">Legal & Rights</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Risk Level</label>
+                      <select
+                        value={articleForm.riskLevel}
+                        onChange={(e) =>
+                          setArticleForm({ ...articleForm, riskLevel: e.target.value })
+                        }
+                        className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100 focus:outline-none focus:border-electric-500"
+                      >
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div>
@@ -558,6 +785,18 @@ export const AdminDashboard = () => {
 
                   <div>
                     <label className="block text-slate-300 font-semibold mb-1">
+                      Illustrative Scenario
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={articleForm.scenario}
+                      onChange={(e) => setArticleForm({ ...articleForm, scenario: e.target.value })}
+                      className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100 focus:outline-none focus:border-electric-500"
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">
                       Key Tips (one per line)
                     </label>
                     <textarea
@@ -569,10 +808,36 @@ export const AdminDashboard = () => {
                     ></textarea>
                   </div>
 
+                  <div className="flex items-center gap-4 pt-1">
+                    <label className="inline-flex items-center gap-1.5 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={articleForm.featured}
+                        onChange={(e) =>
+                          setArticleForm({ ...articleForm, featured: e.target.checked })
+                        }
+                      />
+                      Featured Guide
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={articleForm.published}
+                        onChange={(e) =>
+                          setArticleForm({ ...articleForm, published: e.target.checked })
+                        }
+                      />
+                      Published
+                    </label>
+                  </div>
+
                   <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => setShowAddArticle(false)}
+                      onClick={() => {
+                        setShowAddArticle(false);
+                        resetArticleForm();
+                      }}
                       className="px-4 py-2 rounded-xl bg-navy-700 text-slate-300 hover:bg-navy-600"
                     >
                       Cancel
@@ -581,7 +846,96 @@ export const AdminDashboard = () => {
                       type="submit"
                       className="px-4 py-2 rounded-xl bg-electric-500 text-navy-900 font-bold"
                     >
-                      Publish Guide
+                      {editingArticleId ? 'Save Changes' : 'Publish Guide'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Add Quiz Question Modal */}
+          {showAddQuiz && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-900/80 backdrop-blur-sm">
+              <div className="bg-navy-800 border border-navy-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+                <h3 className="text-lg font-bold text-white">Add Quiz Question</h3>
+                <form onSubmit={handleCreateQuizQuestion} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">Question *</label>
+                    <input
+                      type="text"
+                      value={quizForm.question}
+                      onChange={(e) => setQuizForm({ ...quizForm, question: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Options (one per line, min 2) *
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={quizForm.optionsText}
+                      onChange={(e) => setQuizForm({ ...quizForm, optionsText: e.target.value })}
+                      required
+                      placeholder="Option A&#10;Option B&#10;Option C&#10;Option D"
+                      className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100"
+                    ></textarea>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">
+                        Correct Option Index (0-based)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={quizForm.correctIndex}
+                        onChange={(e) => setQuizForm({ ...quizForm, correctIndex: e.target.value })}
+                        className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Category</label>
+                      <select
+                        value={quizForm.category}
+                        onChange={(e) => setQuizForm({ ...quizForm, category: e.target.value })}
+                        className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100"
+                      >
+                        <option value="General">General</option>
+                        <option value="Financial Security">Financial Security</option>
+                        <option value="Phishing & Scams">Phishing & Scams</option>
+                        <option value="Social Media Safety">Social Media Safety</option>
+                        <option value="Device & Password">Device & Password</option>
+                        <option value="Identity Protection">Identity Protection</option>
+                        <option value="Legal & Rights">Legal & Rights</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-slate-300 font-semibold mb-1">Explanation *</label>
+                    <textarea
+                      rows={2}
+                      value={quizForm.explanation}
+                      onChange={(e) => setQuizForm({ ...quizForm, explanation: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 bg-navy-900 border border-navy-700 rounded-xl text-slate-100"
+                    ></textarea>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddQuiz(false)}
+                      className="px-4 py-2 rounded-xl bg-navy-700 text-slate-300"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-electric-500 text-navy-900 font-bold"
+                    >
+                      Save Question
                     </button>
                   </div>
                 </form>

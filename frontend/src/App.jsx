@@ -18,6 +18,7 @@ import { TrackComplaint } from './pages/TrackComplaint';
 import { AIAssistant } from './pages/AIAssistant';
 import { DraftGenerator } from './pages/DraftGenerator';
 import { Awareness } from './pages/Awareness';
+import { ArticleDetail } from './pages/ArticleDetail';
 import { Contact } from './pages/Contact';
 import { AdminDashboard } from './pages/AdminDashboard';
 
@@ -39,6 +40,7 @@ function App() {
               <Route path="/ai-assistant" element={<AIAssistant />} />
               <Route path="/draft-generator" element={<DraftGenerator />} />
               <Route path="/awareness" element={<Awareness />} />
+              <Route path="/awareness/:slug" element={<ArticleDetail />} />
               <Route path="/contact" element={<Contact />} />
 
               {/* Protected Citizen Routes */}
